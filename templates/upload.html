@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Upload Data -  Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-cloud-upload me-2 text-primary"></i>Upload Data</h2>
+    <p>Upload your own dataset or select a built-in dataset from the library.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card p-4 h-100">
+            <h5 class="mb-3"><i class="bi bi-folder-plus me-2"></i>Upload Your File</h5>
+            <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="file" class="form-label">Select File</label>
+                    <input class="form-control form-control-lg" type="file" id="file" name="file" accept=".csv,.xlsx,.xls" required>
+                    <div class="form-text">Supported: CSV, Excel (.xlsx, .xls) | Max: 32MB</div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-upload me-2"></i>Upload File
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card p-4 h-100">
+            <h5 class="mb-3"><i class="bi bi-collection me-2"></i>Or Load a Built-in Dataset</h5>
+            <div class="list-group">
+                {% for key, ds in datasets.items() %}
+                <a href="{{ url_for('load_dataset', name=key) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ ds.name }}</strong>
+                        <p class="mb-0 small text-muted">{{ ds.description }}</p>
+                    </div>
+                    <span class="badge bg-{{ 'success' if ds.type == 'Classification' else 'info' }}">{{ ds.type }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if df is not none %}
+<div class="card p-4 border-success">
+    <div class="d-flex align-items-center mb-3">
+        <i class="bi bi-check-circle-fill text-success fs-3 me-3"></i>
+        <div>
+            <h5 class="text-success mb-0">Upload Successful!</h5>
+            <p class="mb-0 text-muted">{{ df.shape[0] }} rows &times; {{ df.shape[1] }} columns</p>
+        </div>
+        <a href="{{ url_for('profiling') }}" class="btn btn-primary ms-auto">
+            <i class="bi bi-arrow-right me-1"></i>Go to Profiling
+        </a>
+    </div>
+    <div class="preview-table">
+        {{ df.head(10).to_html(classes='table table-striped table-hover', index=false) | safe }}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h2>
+    <p>Upload your data, explore built-in datasets, or jump directly to any pipeline stage.</p>
+</div>
+
+<!-- Dataset Library -->
+<div class="section-title"><i class="bi bi-collection me-1"></i>Built-in Dataset Library</div>
+<div class="row mb-4">
+    {% for key, ds in datasets.items() %}
+    <div class="col-md-4 mb-3">
+        <div class="card dataset-card h-100 p-3" onclick="window.location='{{ url_for('load_dataset', name=key) }}'">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="mb-0">{{ ds.name }}</h5>
+                <span class="badge bg-{{ 'success' if ds.type == 'Classification' else 'info' }}">{{ ds.type }}</span>
+            </div>
+            <p class="text-muted small mb-2">{{ ds.description }}</p>
+            <div class="mt-auto">
+                <a href="{{ url_for('load_dataset', name=key) }}" class="btn btn-sm btn-primary w-100">
+                    <i class="bi bi-download me-1"></i>Load Dataset
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Quick Actions -->
+<div class="section-title"><i class="bi bi-lightning me-1"></i>Quick Actions</div>
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('upload') }}" class="card text-decoration-none text-dark p-4 text-center h-100">
+            <div class="icon bg-primary bg-opacity-10 text-primary mx-auto"><i class="bi bi-cloud-upload"></i></div>
+            <h6 class="mt-2 mb-1">Upload Data</h6>
+            <p class="small text-muted mb-0">CSV or Excel files</p>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('profiling') }}" class="card text-decoration-none text-dark p-4 text-center h-100">
+            <div class="icon bg-success bg-opacity-10 text-success mx-auto"><i class="bi bi-clipboard-data"></i></div>
+            <h6 class="mt-2 mb-1">Data Profiling</h6>
+            <p class="small text-muted mb-0">Stats, correlation & missing values</p>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('visualization') }}" class="card text-decoration-none text-dark p-4 text-center h-100">
+            <div class="icon bg-warning bg-opacity-10 text-warning mx-auto"><i class="bi bi-bar-chart-line"></i></div>
+            <h6 class="mt-2 mb-1">Visualize</h6>
+            <p class="small text-muted mb-0">10+ Seaborn plot types</p>
+        </a>
+    </div>
+    <div class="col-md-3 mb-3">
+        <a href="{{ url_for('model_selection') }}" class="card text-decoration-none text-dark p-4 text-center h-100">
+            <div class="icon bg-danger bg-opacity-10 text-danger mx-auto"><i class="bi bi-robot"></i></div>
+            <h6 class="mt-2 mb-1">Train Models</h6>
+            <p class="small text-muted mb-0">Classify, regress, or cluster</p>
+        </a>
+    </div>
+</div>
+
+<!-- Current Data Status -->
+{% if df is not none %}
+<div class="section-title"><i class="bi bi-table me-1"></i>Current Dataset</div>
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-layers"></i></div>
+            <div class="value">{{ df.shape[0] }}</div>
+            <div class="label">Rows</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="icon bg-success bg-opacity-10 text-success"><i class="bi bi-layout-three-columns"></i></div>
+            <div class="value">{{ df.shape[1] }}</div>
+            <div class="label">Columns</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="icon bg-info bg-opacity-10 text-info"><i class="bi bi-hash"></i></div>
+            <div class="value">{{ df_info.numeric_cols|length }}</div>
+            <div class="label">Numeric</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-tag"></i></div>
+            <div class="value">{{ df_info.cat_cols|length }}</div>
+            <div class="label">Categorical</div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="mb-3">Data Preview</h6>
+    <div class="preview-table">
+        {{ df.head(10).to_html(classes='table table-striped table-hover', index=false) | safe }}
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>No dataset loaded yet. Choose a built-in dataset above or upload your own file.
+</div>
+{% endif %}
+{% endblock %}

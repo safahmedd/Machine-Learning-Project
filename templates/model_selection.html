@@ -1,0 +1,605 @@
+{% extends "base.html" %}
+{% block title %}Model Selection -  Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-robot me-2 text-primary"></i>Model Selection</h2>
+    <p>Train, compare, and evaluate machine learning models with customizable hyperparameters.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card p-3 sticky-top" style="top: 80px; z-index: 100;">
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3" id="modelTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="train-tab" data-bs-toggle="tab" data-bs-target="#train" type="button">Train</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="compare-tab" data-bs-toggle="tab" data-bs-target="#compare" type="button">Compare</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="modelTabsContent">
+                <!-- Train Tab -->
+                <div class="tab-pane fade show active" id="train" role="tabpanel">
+                    <form method="POST" action="{{ url_for('model_selection') }}">
+                        <input type="hidden" name="model_action" value="train">
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Problem Type</label>
+                            <select class="form-select form-select-sm" name="problem_type" id="problem_type" required>
+                                <option value="">-- Select --</option>
+                                <option value="classification">Classification</option>
+                                <option value="regression">Regression</option>
+                                <option value="clustering">Clustering</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-2" id="classifier_div" style="display:none;">
+                            <label class="form-label small fw-bold">Algorithm</label>
+                            <select class="form-select form-select-sm" name="classifier">
+                                {% for m in classification_models %}
+                                <option value="{{ m }}">{{ m.replace('_',' ').title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-2" id="regressor_div" style="display:none;">
+                            <label class="form-label small fw-bold">Algorithm</label>
+                            <select class="form-select form-select-sm" name="regressor">
+                                {% for m in regression_models %}
+                                <option value="{{ m }}">{{ m.replace('_',' ').title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-2" id="clusterer_div" style="display:none;">
+                            <label class="form-label small fw-bold">Algorithm</label>
+                            <select class="form-select form-select-sm" name="clusterer">
+                                {% for m in clustering_models %}
+                                <option value="{{ m }}">{{ m.replace('_',' ').title() }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="mt-2">
+                                <label class="form-label small">Clusters (K)</label>
+                                <input type="number" class="form-control form-control-sm" name="n_clusters" value="3" min="2" max="20">
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Target Column</label>
+                            <select class="form-select form-select-sm" name="target_col">
+                                <option value="">-- Select --</option>
+                                {% for col in all_cols %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Feature Columns</label>
+                            <select class="form-select form-select-sm" name="feature_cols" multiple size="4">
+                                {% for col in numerical_cols %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Leave empty to auto-select all numeric</div>
+                        </div>
+
+                        <div class="mb-2" id="test_size_div">
+                            <label class="form-label small fw-bold">Test Size (%)</label>
+                            <input type="number" class="form-control form-control-sm" name="test_size" value="20" min="5" max="50">
+                        </div>
+
+                        <!-- Hyperparameters -->
+                        <div class="card bg-light p-2 mt-2 mb-2">
+                            <h6 class="small fw-bold mb-2">Hyperparameters (Optional)</h6>
+                            <div id="hyperparams">
+                                <!-- Logistic Regression -->
+                                <div id="lr_params" style="display:none;">
+                                    <h6 class="small text-muted">Logistic Regression</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">C</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_C" placeholder="1.0">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Penalty</label>
+                                            <select class="form-select form-select-sm" name="param_penalty">
+                                                <option value="">default (l2)</option>
+                                                <option value="l1">l1</option>
+                                                <option value="l2">l2</option>
+                                                <option value="elasticnet">elasticnet</option>
+                                                <option value="none">none</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Solver</label>
+                                            <select class="form-select form-select-sm" name="param_solver">
+                                                <option value="">default (lbfgs)</option>
+                                                <option value="lbfgs">lbfgs</option>
+                                                <option value="liblinear">liblinear</option>
+                                                <option value="newton-cg">newton-cg</option>
+                                                <option value="sag">sag</option>
+                                                <option value="saga">saga</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Iter</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_iter" placeholder="1000">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Decision Tree -->
+                                <div id="dt_params" style="display:none;">
+                                    <h6 class="small text-muted">Decision Tree</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Depth</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_depth" placeholder="None">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Min Samples Split</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_min_samples_split" placeholder="2">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Min Samples Leaf</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_min_samples_leaf" placeholder="1">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Criterion</label>
+                                            <select class="form-select form-select-sm" name="param_criterion">
+                                                <option value="">default (gini)</option>
+                                                <option value="gini">gini</option>
+                                                <option value="entropy">entropy</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Random Forest -->
+                                <div id="rf_params" style="display:none;">
+                                    <h6 class="small text-muted">Random Forest</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">N Estimators</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_n_estimators" placeholder="100">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Depth</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_depth" placeholder="None">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Min Samples Split</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_min_samples_split" placeholder="2">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Min Samples Leaf</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_min_samples_leaf" placeholder="1">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- SVM -->
+                                <div id="svm_params" style="display:none;">
+                                    <h6 class="small text-muted">SVM</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">C</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_C" placeholder="1.0">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Kernel</label>
+                                            <select class="form-select form-select-sm" name="param_kernel">
+                                                <option value="">default (rbf)</option>
+                                                <option value="linear">linear</option>
+                                                <option value="poly">poly</option>
+                                                <option value="rbf">rbf</option>
+                                                <option value="sigmoid">sigmoid</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Gamma</label>
+                                            <input type="text" class="form-control form-control-sm" name="param_gamma" placeholder="scale">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- KNN -->
+                                <div id="knn_params" style="display:none;">
+                                    <h6 class="small text-muted">K-Nearest Neighbors</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">N Neighbors</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_n_neighbors" placeholder="5">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Weights</label>
+                                            <select class="form-select form-select-sm" name="param_weights">
+                                                <option value="">default (uniform)</option>
+                                                <option value="uniform">uniform</option>
+                                                <option value="distance">distance</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Metric</label>
+                                            <select class="form-select form-select-sm" name="param_metric">
+                                                <option value="">default (minkowski)</option>
+                                                <option value="euclidean">euclidean</option>
+                                                <option value="manhattan">manhattan</option>
+                                                <option value="minkowski">minkowski</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Neural Network -->
+                                <div id="nn_params" style="display:none;">
+                                    <h6 class="small text-muted">Neural Network</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Hidden Layer Sizes</label>
+                                            <input type="text" class="form-control form-control-sm" name="param_hidden_layer_sizes" placeholder="100 or (100,50)">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Alpha</label>
+                                            <input type="number" step="0.0001" class="form-control form-control-sm" name="param_alpha" placeholder="0.0001">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Learning Rate Init</label>
+                                            <input type="number" step="0.0001" class="form-control form-control-sm" name="param_learning_rate_init" placeholder="0.001">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Iter</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_iter" placeholder="2000">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Gradient Boosting -->
+                                <div id="gb_params" style="display:none;">
+                                    <h6 class="small text-muted">Gradient Boosting</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">N Estimators</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_n_estimators" placeholder="100">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Depth</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_depth" placeholder="3">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Learning Rate</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_learning_rate" placeholder="0.1">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ridge Regression -->
+                                <div id="ridge_params" style="display:none;">
+                                    <h6 class="small text-muted">Ridge Regression</h6>
+                                    <div class="mb-1">
+                                        <label class="form-label small">Alpha</label>
+                                        <input type="number" step="0.01" class="form-control form-control-sm" name="param_alpha" placeholder="1.0">
+                                    </div>
+                                </div>
+
+                                <!-- Lasso Regression -->
+                                <div id="lasso_params" style="display:none;">
+                                    <h6 class="small text-muted">Lasso Regression</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Alpha</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" name="param_alpha" placeholder="1.0">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Max Iter</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_max_iter" placeholder="1000">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- K-Means -->
+                                <div id="kmeans_params" style="display:none;">
+                                    <h6 class="small text-muted">K-Means Clustering</h6>
+                                    <div class="row">
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">N Clusters</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_n_clusters" placeholder="8">
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">Init</label>
+                                            <select class="form-select form-select-sm" name="param_init">
+                                                <option value="">default (k-means++)</option>
+                                                <option value="k-means++">k-means++</option>
+                                                <option value="random">random</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 mb-1">
+                                            <label class="form-label small">N Init</label>
+                                            <input type="number" class="form-control form-control-sm" name="param_n_init" placeholder="10">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-play-fill me-1"></i>Train Model
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Compare Tab -->
+                <div class="tab-pane fade" id="compare" role="tabpanel">
+                    <form method="POST" action="{{ url_for('model_selection') }}">
+                        <input type="hidden" name="model_action" value="compare">
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Problem Type</label>
+                            <select class="form-select form-select-sm" name="problem_type" id="compare_problem_type" required>
+                                <option value="">-- Select --</option>
+                                <option value="classification">Classification</option>
+                                <option value="regression">Regression</option>
+                                <option value="clustering">Clustering</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Target Column</label>
+                            <select class="form-select form-select-sm" name="target_col">
+                                <option value="">-- Select --</option>
+                                {% for col in all_cols %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Features</label>
+                            <select class="form-select form-select-sm" name="feature_cols" multiple size="4">
+                                {% for col in numerical_cols %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-2" id="compare_n_clusters_div" style="display:none;">
+                            <label class="form-label small fw-bold">Number of Clusters</label>
+                            <input type="number" class="form-control form-control-sm" name="n_clusters" value="3" min="2" max="20">
+                        </div>
+
+                        <div class="mb-2" id="compare_test_size_div">
+                            <label class="form-label small fw-bold">Test Size (%)</label>
+                            <input type="number" class="form-control form-control-sm" name="test_size" value="20" min="5" max="50">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-bar-chart-line me-1"></i>Compare All Models
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Comparison Results -->
+        {% if comparison_results %}
+        <div class="card p-3 mb-3">
+            <h5 class="mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Model Comparison</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Rank</th>
+                            <th>Model</th>
+                            {% if comparison_results[0].accuracy is defined %}
+                            <th>Accuracy</th><th>F1</th><th>CV (5-fold)</th>
+                            {% else %}
+                            <th>R&sup2;</th><th>RMSE</th><th>CV (5-fold)</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in comparison_results %}
+                        <tr class="{{ 'table-success' if loop.index == 1 }}">
+                            <td><span class="badge bg-{{ 'warning' if loop.index==1 else 'secondary' }}">#{{ loop.index }}</span></td>
+                            <td class="fw-bold">{{ m.name.replace('_',' ').title() }}</td>
+                             {% if m.accuracy is defined %}
+                             <td>{{ "%.4f"|format(m.accuracy) }}</td>
+                             <td>{{ "%.4f"|format(m.f1) }}</td>
+                             <td>{{ "%.4f"|format(m.cv_mean) if m.cv_mean is defined and m.cv_mean else '-' }}</td>
+                             {% elif m.r2 is defined %}
+                             <td>{{ "%.4f"|format(m.r2) }}</td>
+                             <td>{{ "%.4f"|format(m.rmse) }}</td>
+                             <td>{{ "%.4f"|format(m.cv_mean) if m.cv_mean is defined and m.cv_mean else '-' }}</td>
+                             {% else %}
+                             <td colspan="3">{{ m|tojson }}</td>
+                             {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Single Model Results -->
+        {% if results %}
+        <div class="card p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0"><i class="bi bi-check-circle-fill me-2 text-success"></i>Training Results</h5>
+                <div>
+                    <a href="{{ url_for('test_model') }}" class="btn btn-outline-primary btn-sm me-2">
+                        <i class="bi bi-play-fill me-1"></i>Test Model
+                    </a>
+                    <a href="{{ url_for('export_model') }}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-download me-1"></i>Export Model (.pkl)
+                    </a>
+                </div>
+            </div>
+
+            <table class="table table-bordered table-sm">
+                <tr><th width="30%">Problem Type</th><td><span class="badge bg-primary">{{ results.problem_type }}</span></td></tr>
+                <tr><th>Model</th><td class="fw-bold">{{ results.model_name.replace('_',' ').title() }}</td></tr>
+                <tr><th>Features</th><td><code>{{ results.features|join(', ') }}</code></td></tr>
+                {% if results.params %}<tr><th>Hyperparameters</th><td><code>{{ results.params }}</code></td></tr>{% endif %}
+            </table>
+
+            {% if results.problem_type == 'Classification' %}
+            <h6 class="mt-3 fw-bold">Metrics</h6>
+            <div class="row mb-3">
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(results.metrics.accuracy) }}</div><div class="label">Accuracy</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-primary">{{ "%.4f"|format(results.metrics.f1) }}</div><div class="label">F1 Score</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-info">{{ "%.4f"|format(results.metrics.precision) }}</div><div class="label">Precision</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-warning">{{ "%.4f"|format(results.metrics.recall) }}</div><div class="label">Recall</div></div></div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <h6 class="small fw-bold">Cross-Validation (5-fold): {{ "%.4f"|format(results.cv_mean) }}</h6>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar bg-success" style="width: {{ results.cv_mean*100 }}%">{{ "%.2f"|format(results.cv_mean*100) }}%</div>
+                    </div>
+                </div>
+            </div>
+            <h6 class="small fw-bold">Classification Report</h6>
+            <table class="table table-sm table-striped table-bordered">
+                <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr></thead>
+                <tbody>
+                {% for class_name, m in results.metrics.report.items() %}
+                    {% if class_name not in ['accuracy', 'macro avg', 'weighted avg'] %}
+                    <tr><td>{{ class_name }}</td><td>{{ "%.3f"|format(m.precision) }}</td><td>{{ "%.3f"|format(m.recall) }}</td><td>{{ "%.3f"|format(m['f1-score']) }}</td><td>{{ m.support }}</td></tr>
+                    {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+            <h6 class="small fw-bold mt-2">Confusion Matrix</h6>
+            <table class="table table-sm table-bordered">
+                {% for row in results.metrics.confusion_matrix %}
+                <tr>{% for val in row %}<td class="text-center fw-bold">{{ val }}</td>{% endfor %}</tr>
+                {% endfor %}
+            </table>
+
+            {% elif results.problem_type == 'Regression' %}
+            <h6 class="mt-3 fw-bold">Metrics</h6>
+            <div class="row mb-3">
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(results.metrics.r2) }}</div><div class="label">R&sup2;</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-danger">{{ "%.4f"|format(results.metrics.mse) }}</div><div class="label">MSE</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-warning">{{ "%.4f"|format(results.metrics.rmse) }}</div><div class="label">RMSE</div></div></div>
+                <div class="col-6 col-md-3"><div class="stat-card"><div class="value text-info">{{ "%.4f"|format(results.metrics.mae) }}</div><div class="label">MAE</div></div></div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <h6 class="small fw-bold">Cross-Validation R&sup2;: {{ "%.4f"|format(results.cv_mean) }}</h6>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-info" style="width: {{ (results.cv_mean * 100) if results.cv_mean > 0 else 0 }}%">{{ "%.2f"|format(results.cv_mean*100) }}%</div>
+                        </div>
+                </div>
+            </div>
+
+            {% elif results.problem_type == 'Clustering' %}
+            <h6 class="mt-3 fw-bold">Metrics</h6>
+            <div class="row mb-3">
+                <div class="col-6"><div class="stat-card"><div class="value text-primary">{{ results.metrics.n_clusters }}</div><div class="label">Clusters Found</div></div></div>
+                <div class="col-6"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(results.metrics.silhouette) }}</div><div class="label">Silhouette Score</div></div></div>
+            </div>
+            <h6 class="small fw-bold">Cluster Distribution</h6>
+            <table class="table table-sm table-bordered w-auto">
+                {% for cluster, count in results.cluster_counts.items() %}
+                <tr><th>Cluster {{ cluster }}</th><td>{{ count }} samples</td></tr>
+                {% endfor %}
+            </table>
+            {% endif %}
+        </div>
+
+        <!-- Plots -->
+        {% if feature_importance_plot %}
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold">Visualization</h6>
+            <div class="plot-container">
+                <img src="data:image/png;base64,{{ feature_importance_plot }}" alt="Plot">
+            </div>
+        </div>
+        {% endif %}
+        {% if learning_curve_plot %}
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold">Learning Curve</h6>
+            <div class="plot-container">
+                <img src="data:image/png;base64,{{ learning_curve_plot }}" alt="Learning Curve">
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-robot fs-1 mb-3"></i>
+            <h5>No model trained yet</h5>
+            <p>Configure settings on the left and click "Train Model" or "Compare All Models".</p>
+        </div>
+        {% endif %}
+
+        <div class="card p-3 mt-3">
+            <h6 class="mb-2">Data Preview</h6>
+            <div class="preview-table">
+                {{ df.head(8).to_html(classes='table table-striped table-sm', index=false) | safe }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function hideAllHyperparams() {
+    const params = ['lr_params', 'dt_params', 'rf_params', 'svm_params', 'knn_params', 'nn_params', 'gb_params', 'ridge_params', 'lasso_params', 'kmeans_params'];
+    params.forEach(id => {
+        document.getElementById(id).style.display = 'none';
+    });
+}
+
+document.getElementById('problem_type').addEventListener('change', function() {
+    document.getElementById('classifier_div').style.display = this.value === 'classification' ? 'block' : 'none';
+    document.getElementById('regressor_div').style.display = this.value === 'regression' ? 'block' : 'none';
+    document.getElementById('clusterer_div').style.display = this.value === 'clustering' ? 'block' : 'none';
+    document.getElementById('test_size_div').style.display = this.value === 'clustering' ? 'none' : 'block';
+    hideAllHyperparams();
+});
+
+document.querySelector('select[name="classifier"]').addEventListener('change', function() {
+    hideAllHyperparams();
+    const model = this.value;
+    if (model === 'logistic_regression') document.getElementById('lr_params').style.display = 'block';
+    else if (model === 'decision_tree') document.getElementById('dt_params').style.display = 'block';
+    else if (model === 'random_forest') document.getElementById('rf_params').style.display = 'block';
+    else if (model === 'svm') document.getElementById('svm_params').style.display = 'block';
+    else if (model === 'knn') document.getElementById('knn_params').style.display = 'block';
+    else if (model === 'neural_network') document.getElementById('nn_params').style.display = 'block';
+    else if (model === 'gradient_boosting') document.getElementById('gb_params').style.display = 'block';
+});
+
+document.querySelector('select[name="regressor"]').addEventListener('change', function() {
+    hideAllHyperparams();
+    const model = this.value;
+    if (model === 'ridge') document.getElementById('ridge_params').style.display = 'block';
+    else if (model === 'lasso') document.getElementById('lasso_params').style.display = 'block';
+    else if (model === 'decision_tree') document.getElementById('dt_params').style.display = 'block';
+    else if (model === 'random_forest') document.getElementById('rf_params').style.display = 'block';
+    else if (model === 'svr') document.getElementById('svm_params').style.display = 'block';
+    else if (model === 'knn') document.getElementById('knn_params').style.display = 'block';
+    else if (model === 'neural_network') document.getElementById('nn_params').style.display = 'block';
+});
+
+document.querySelector('select[name="clusterer"]').addEventListener('change', function() {
+    hideAllHyperparams();
+    const model = this.value;
+    if (model === 'kmeans') document.getElementById('kmeans_params').style.display = 'block';
+});
+
+document.getElementById('compare_problem_type').addEventListener('change', function() {
+    const isCluster = this.value === 'clustering';
+    document.getElementById('compare_n_clusters_div').style.display = isCluster ? 'block' : 'none';
+    document.getElementById('compare_test_size_div').style.display = isCluster ? 'none' : 'block';
+});
+</script>
+{% endblock %}

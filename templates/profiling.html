@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Data Profiling - Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-clipboard-data me-2 text-primary"></i>Data Profiling</h2>
+    <p>Comprehensive overview of your dataset structure, statistics, correlations, and data quality.</p>
+</div>
+
+<!-- Overview Stats -->
+<div class="row mb-4">
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-primary">{{ info.shape[0] }}</div>
+            <div class="label">Rows</div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-success">{{ info.shape[1] }}</div>
+            <div class="label">Columns</div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-info">{{ info.numeric_cols|length }}</div>
+            <div class="label">Numeric</div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-warning">{{ info.cat_cols|length }}</div>
+            <div class="label">Categorical</div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-danger">{{ info.missing_pct|length }}</div>
+            <div class="label">Missing</div>
+        </div>
+    </div>
+    <div class="col-md-2 col-6 mb-2">
+        <div class="stat-card">
+            <div class="value text-secondary">{{ "%.1f"|format(info.memory/1024) }} KB</div>
+            <div class="label">Memory</div>
+        </div>
+    </div>
+</div>
+
+<!-- Column Details -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card p-3">
+            <h5 class="mb-3">Column Overview</h5>
+            <div class="table-responsive preview-table">
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr><th>Column</th><th>Type</th><th>Missing</th><th>Missing %</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for col in info.columns %}
+                        <tr>
+                            <td><code>{{ col }}</code></td>
+                            <td>
+                                <span class="badge bg-{{ 'primary' if info.dtypes[col].startswith(('int','float')) else 'warning' }}">
+                                    {{ info.dtypes[col] }}
+                                </span>
+                            </td>
+                            <td>{{ info.missing[col] }}</td>
+                            <td>
+                                {% if info.missing_pct.get(col) %}
+                                    <span class="text-danger">{{ info.missing_pct[col] }}%</span>
+                                {% else %}
+                                    <span class="text-success">0%</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Descriptive Statistics -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card p-3">
+            <h5 class="mb-3">Descriptive Statistics</h5>
+            <div class="table-responsive preview-table">
+                {{ desc.to_html(classes='table table-sm table-striped table-hover', index=false) | safe }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plots -->
+<div class="row">
+    {% if corr_plot %}
+    <div class="col-md-6 mb-4">
+        <div class="card p-3">
+            <h5 class="mb-3">Correlation Heatmap</h5>
+            <div class="plot-container">
+                <img src="data:image/png;base64,{{ corr_plot }}" alt="Correlation Heatmap">
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if missing_plot %}
+    <div class="col-md-6 mb-4">
+        <div class="card p-3">
+            <h5 class="mb-3">Missing Values</h5>
+            <div class="plot-container">
+                <img src="data:image/png;base64,{{ missing_plot }}" alt="Missing Values">
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Visualization -  Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-bar-chart-line me-2 text-primary"></i>Data Visualization</h2>
+    <p>Generate interactive Seaborn plots based on your data structure.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-3">
+        <div class="card p-3 sticky-top" style="top: 80px; z-index: 100;">
+            <h5 class="mb-3">Plot Settings</h5>
+            <form method="POST" action="{{ url_for('visualization') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Plot Type</label>
+                    <select class="form-select form-select-sm" name="plot_type" id="plot_type" required>
+                        <option value="">-- Select --</option>
+                        <option value="scatter" {% if plot_type=='scatter' %}selected{% endif %}>Scatter Plot</option>
+                        <option value="line" {% if plot_type=='line' %}selected{% endif %}>Line Plot</option>
+                        <option value="box" {% if plot_type=='box' %}selected{% endif %}>Box Plot</option>
+                        <option value="histogram" {% if plot_type=='histogram' %}selected{% endif %}>Histogram</option>
+                        <option value="bar" {% if plot_type=='bar' %}selected{% endif %}>Bar Plot</option>
+                        <option value="violin" {% if plot_type=='violin' %}selected{% endif %}>Violin Plot</option>
+                        <option value="heatmap" {% if plot_type=='heatmap' %}selected{% endif %}>Correlation Heatmap</option>
+                        <option value="pairplot" {% if plot_type=='pairplot' %}selected{% endif %}>Pair Plot</option>
+                        <option value="count" {% if plot_type=='count' %}selected{% endif %}>Count Plot</option>
+                        <option value="kde" {% if plot_type=='kde' %}selected{% endif %}>KDE Plot</option>
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">X Column</label>
+                    <select class="form-select form-select-sm" name="x_col">
+                        <option value="">-- Select --</option>
+                        {% for col in all_cols %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2" id="y_col_div">
+                    <label class="form-label small fw-bold">Y Column</label>
+                    <select class="form-select form-select-sm" name="y_col">
+                        <option value="">-- Optional --</option>
+                        {% for col in numerical_cols %}
+                        <option value="{{ col }}">{{ col }} (numeric)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Hue (Grouping)</label>
+                    <select class="form-select form-select-sm" name="hue_col">
+                        <option value="">-- None --</option>
+                        {% for col in all_cols %}
+                        <option value="{{ col }}">{{ col }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2" id="opts_div">
+                    <div class="form-check form-check-sm">
+                        <input class="form-check-input" type="checkbox" name="kde" id="kde">
+                        <label class="form-check-label small" for="kde">Show KDE</label>
+                    </div>
+                    <div class="input-group input-group-sm mt-1">
+                        <span class="input-group-text">Bins</span>
+                        <input type="number" class="form-control" name="bins" value="10" min="2" max="100">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
+                    <i class="bi bi-play-fill me-1"></i>Generate Plot
+                </button>
+            </form>
+
+            <hr class="my-3">
+            <h6 class="small fw-bold text-muted">Column Types</h6>
+            <p class="small mb-1"><strong class="text-primary">{{ numerical_cols|length }} Numerical:</strong> {{ numerical_cols[:5]|join(', ') }}{% if numerical_cols|length > 5 %}...{% endif %}</p>
+            <p class="small mb-0"><strong class="text-warning">{{ categorical_cols|length }} Categorical:</strong> {{ categorical_cols[:5]|join(', ') }}{% if categorical_cols|length > 5 %}...{% endif %}</p>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        {% if plot_url %}
+        <div class="card p-3 text-center">
+            <h5 class="mb-3">Generated Plot</h5>
+            <div class="plot-container">
+                <img src="data:image/png;base64,{{ plot_url }}" class="img-fluid rounded shadow-sm" alt="Plot">
+            </div>
+        </div>
+        {% else %}
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-graph-up fs-1 mb-3"></i>
+            <h5>No plot generated yet</h5>
+            <p>Select plot type and columns, then click "Generate Plot".</p>
+        </div>
+        {% endif %}
+
+        <div class="card p-3 mt-3">
+            <h6 class="mb-2">Data Preview</h6>
+            <div class="preview-table">
+                {{ df.head(8).to_html(classes='table table-striped table-sm', index=false) | safe }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('plot_type').addEventListener('change', function() {
+    const yDiv = document.getElementById('y_col_div');
+    const opts = document.getElementById('opts_div');
+    if (this.value === 'heatmap' || this.value === 'pairplot' || this.value === 'count') {
+        yDiv.style.opacity = '0.5';
+    } else {
+        yDiv.style.opacity = '1';
+    }
+    if (this.value === 'histogram' || this.value === 'pairplot') {
+        opts.style.display = 'block';
+    } else {
+        opts.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

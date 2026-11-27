@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Test Model - Make Predictions{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-robot me-2 text-primary"></i>Test Model</h2>
+    <p>Test your trained {{ model_data.model_name.replace('_',' ').title() }} model on new data.</p>
+</div>
+
+<!-- Model Info -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5 class="mb-3">Model Information</h5>
+            <table class="table table-sm">
+                <tr><th>Problem Type</th><td><span class="badge bg-primary">{{ model_data.problem_type }}</span></td></tr>
+                <tr><th>Algorithm</th><td class="fw-bold">{{ model_data.model_name.replace('_',' ').title() }}</td></tr>
+                <tr><th>Features</th><td><code>{{ model_data.features|join(', ') }}</code></td></tr>
+                {% if model_data.params %}<tr><th>Hyperparameters</th><td><code>{{ model_data.params }}</code></td></tr>{% endif %}
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5 class="mb-3">Training Metrics</h5>
+            {% if model_data.problem_type == 'Classification' %}
+            <div class="row">
+                <div class="col-6"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(model_data.metrics.accuracy) }}</div><div class="label">Accuracy</div></div></div>
+                <div class="col-6"><div class="stat-card"><div class="value text-primary">{{ "%.4f"|format(model_data.metrics.f1) }}</div><div class="label">F1 Score</div></div></div>
+            </div>
+            {% elif model_data.problem_type == 'Regression' %}
+            <div class="row">
+                <div class="col-6"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(model_data.metrics.r2) }}</div><div class="label">R²</div></div></div>
+                <div class="col-6"><div class="stat-card"><div class="value text-danger">{{ "%.4f"|format(model_data.metrics.rmse) }}</div><div class="label">RMSE</div></div></div>
+            </div>
+            {% elif model_data.problem_type == 'Clustering' %}
+            <div class="row">
+                <div class="col-6"><div class="stat-card"><div class="value text-primary">{{ model_data.metrics.n_clusters }}</div><div class="label">Clusters</div></div></div>
+                <div class="col-6"><div class="stat-card"><div class="value text-success">{{ "%.4f"|format(model_data.metrics.silhouette) }}</div><div class="label">Silhouette</div></div></div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Test Options -->
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card p-3 sticky-top" style="top: 80px; z-index: 100;">
+            <ul class="nav nav-tabs mb-3" id="testTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="upload-tab" data-bs-toggle="tab" data-bs-target="#upload" type="button">Upload Test Data</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button">Manual Input</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="testTabsContent">
+                <!-- Upload Tab -->
+                <div class="tab-pane fade show active" id="upload" role="tabpanel">
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="action" value="upload_test">
+                        <div class="mb-3">
+                            <label class="form-label">Upload Test Dataset (CSV/Excel)</label>
+                            <input type="file" class="form-control" name="test_file" accept=".csv,.xlsx,.xls" required>
+                            <div class="form-text">
+                                File must contain the same features used for training: <code>{{ model_data.features|join(', ') }}</code>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-upload me-1"></i>Upload & Predict
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Manual Input Tab -->
+                <div class="tab-pane fade" id="manual" role="tabpanel">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="manual_input">
+                        <div class="mb-3">
+                            <label class="form-label">Enter Feature Values</label>
+                            {% for feature in model_data.features %}
+                            <div class="mb-2">
+                                <label class="form-label small">{{ feature }}</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" name="feature_{{ feature }}" placeholder="Enter value">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-calculator me-1"></i>Predict
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <!-- Manual Prediction Result -->
+        {% if manual_predictions is not none %}
+        <div class="card p-3 mb-3">
+            <h5 class="mb-3"><i class="bi bi-lightbulb-fill me-2 text-success"></i>Prediction Result</h5>
+            <div class="alert alert-success">
+                <h6 class="alert-heading">Predicted Value:</h6>
+                <p class="mb-0 fs-4 fw-bold">{{ "%.4f"|format(manual_predictions) if model_data.problem_type != 'Clustering' else manual_predictions }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Batch Predictions -->
+        {% if pred_df is not none %}
+        <div class="card p-3 mb-3">
+            <h5 class="mb-3"><i class="bi bi-table me-2 text-info"></i>Batch Predictions ({{ pred_df.shape[0] }} samples)</h5>
+            <div class="table-responsive preview-table">
+                {{ pred_df.head(20).to_html(classes='table table-sm table-striped table-hover', index=false) | safe }}
+            </div>
+            {% if pred_df.shape[0] > 20 %}
+            <div class="alert alert-info mt-2">
+                Showing first 20 rows. Full results available for download.
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if not pred_df and manual_predictions is none %}
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-robot fs-1 mb-3"></i>
+            <h5>Test your model</h5>
+            <p>Upload test data or enter feature values manually to get predictions.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

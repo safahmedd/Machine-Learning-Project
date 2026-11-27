@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Preprocessing - Build Your Model{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-sliders me-2 text-primary"></i>Data Preprocessing</h2>
+    <p>Clean, transform, and prepare your data for machine learning. Changes are applied sequentially.</p>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('download_processed') }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-download me-1"></i>Download CSV
+        </a>
+        <form method="POST" action="{{ url_for('preprocessing') }}" class="d-inline">
+            <input type="hidden" name="action" value="reset">
+            <button type="submit" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset to Original
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Data Cleaning -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-eraser me-2"></i>Data Cleaning</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="drop_duplicates">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Drop Duplicate Rows</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="drop_missing_cols">
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="missing_threshold" value="50" min="0" max="100" title="Max missing % before dropping">
+                    <span class="input-group-text">%</span>
+                    <button class="btn btn-outline-primary" type="submit">Drop Sparse Columns</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Missing Values -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-bandaid me-2"></i>Missing Values</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="simple_imputer">
+                <div class="input-group input-group-sm">
+                    <select class="form-select" name="strategy">
+                        <option value="mean">Mean</option>
+                        <option value="median">Median</option>
+                        <option value="most_frequent">Mode</option>
+                        <option value="constant">Constant</option>
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Simple Imputer</button>
+                </div>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="knn_imputer">
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="n_neighbors" value="5" min="1" max="20">
+                    <button class="btn btn-outline-primary" type="submit">KNN Imputer</button>
+                </div>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="iterative_imputer">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Iterative Imputer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Encoding -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-translate me-2"></i>Encoding</h6>
+            <p class="small text-muted mb-1">Select categorical columns:</p>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="label_encoding">
+                <select class="form-select form-select-sm mb-1" name="encode_cols" multiple size="3">
+                    {% for col in categorical_cols %}<option value="{{ col }}" selected>{{ col }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Label Encoder</button>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="one_hot_encoding">
+                <select class="form-select form-select-sm mb-1" name="encode_cols" multiple size="3">
+                    {% for col in categorical_cols %}<option value="{{ col }}" selected>{{ col }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">One-Hot Encoder</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scaling -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-arrows-angle-expand me-2"></i>Scaling</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="standard_scaler">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Standard Scaler (Z-score)</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="minmax_scaler">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">MinMax Scaler [0,1]</button>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="robust_scaler">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Robust Scaler (Median/IQR)</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Outliers -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-funnel me-2"></i>Outlier Handling</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="iqr">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">IQR (Cap to 1.5xIQR)</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="zscore">
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="zscore_threshold" value="3" min="1" max="5" step="0.5">
+                    <button class="btn btn-outline-primary" type="submit">Z-Score Filter</button>
+                </div>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="winsorization">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Winsorization (5%)</button>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="clipping">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Clipping (5%-95%)</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Transformations -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-magic me-2"></i>Transformations</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="log_transform">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Log Transform</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="boxcox">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Box-Cox</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="power_transform">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Yeo-Johnson</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="quantile_transform">
+                <button class="btn btn-outline-primary btn-sm w-100" type="submit">Quantile Transform</button>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="polynomial">
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="poly_degree" value="2" min="2" max="4">
+                    <button class="btn btn-outline-primary" type="submit">Polynomial</button>
+                </div>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="binning">
+                <div class="input-group input-group-sm mb-1">
+                    <select class="form-select" name="bin_col">
+                        {% for col in numerical_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                    <input type="number" class="form-control" style="max-width:60px" name="n_bins" value="5" min="2">
+                    <select class="form-select" style="max-width:100px" name="bin_strategy">
+                        <option value="uniform">Uniform</option>
+                        <option value="quantile">Quantile</option>
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Bin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Feature Selection & Reduction -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-diagram-2 me-2"></i>Selection & Reduction</h6>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="rfe">
+                <div class="mb-1">
+                    <select class="form-select form-select-sm" name="target_col">
+                        <option value="">Target Column</option>
+                        {% for col in all_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="n_features" value="5" min="1">
+                    <button class="btn btn-outline-primary" type="submit">RFE</button>
+                </div>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="pca">
+                <div class="mb-1">
+                    <select class="form-select form-select-sm" name="target_col">
+                        <option value="">Target (optional)</option>
+                        {% for col in all_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control" name="n_components" value="2" min="1">
+                    <button class="btn btn-outline-primary" type="submit">PCA</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Imbalanced Data -->
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 p-3">
+            <h6 class="text-primary fw-bold mb-3"><i class="bi bi-balance-scale me-2"></i>Imbalanced Data</h6>
+            {% if imblearn_available %}
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="smote">
+                <div class="input-group input-group-sm mb-1">
+                    <select class="form-select" name="target_col">
+                        <option value="">Target</option>
+                        {% for col in all_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">SMOTE</button>
+                </div>
+            </form>
+            <form method="POST" class="mb-2">
+                <input type="hidden" name="action" value="adasyn">
+                <div class="input-group input-group-sm mb-1">
+                    <select class="form-select" name="target_col">
+                        <option value="">Target</option>
+                        {% for col in all_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">ADASYN</button>
+                </div>
+            </form>
+            <form method="POST">
+                <input type="hidden" name="action" value="undersampling">
+                <div class="input-group input-group-sm">
+                    <select class="form-select" name="target_col">
+                        <option value="">Target</option>
+                        {% for col in all_cols %}<option value="{{ col }}">{{ col }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Undersample</button>
+                </div>
+            </form>
+            {% else %}
+            <div class="alert alert-warning small">
+                <i class="bi bi-exclamation-triangle me-1"></i>imbalanced-learn not installed.<br>
+                <code>pip install imbalanced-learn</code>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Data Preview -->
+<div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Current Data Preview</h6>
+        <span class="badge bg-secondary">{{ df.shape[0] }} rows &times; {{ df.shape[1] }} cols</span>
+    </div>
+    <div class="preview-table">
+        {{ df.head(10).to_html(classes='table table-striped table-sm', index=false) | safe }}
+    </div>
+</div>
+{% endblock %}
